@@ -43,7 +43,7 @@ export function MosaicStage({
       <section className="panel-section flex flex-col overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">3. Mosaicking (Merge Cropped Imgs)</h2>
+            <h2 className="text-sm font-semibold text-foreground">4. Mosaicking (Merge Cropped Imgs)</h2>
             <p className="font-mono text-xs text-muted-foreground">
               {output
                 ? `Merged ${output.tileCount} frames · ${output.width} × ${output.height} px`
@@ -68,7 +68,7 @@ export function MosaicStage({
               {images.map((item, i) => (
                 <div key={item.id} className="relative overflow-hidden rounded border border-border/60 bg-card/10 p-1">
                   <img
-                    src={item.croppedSrc ?? item.src}
+                    src={item.croppedSrc ?? item.backgroundSrc ?? item.src}
                     alt={item.name}
                     className="h-32 w-auto object-contain"
                   />
@@ -187,7 +187,7 @@ export function SuperResStage({
       <section className="panel-section flex flex-col overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">4. Super Resolution</h2>
+            <h2 className="text-sm font-semibold text-foreground">5. Super Resolution</h2>
             <p className="font-mono text-xs text-muted-foreground">
               {output
                 ? `${mosaic.width}×${mosaic.height} → ${output.width}×${output.height} px (${output.scale}× · +${output.psnrGainDb} dB)`

@@ -1,4 +1,9 @@
-export type StageId = "raw" | "crop" | "mosaic" | "sr" | "digitize" | "georef";
+export type StageId = "raw" | "background" | "crop" | "mosaic" | "sr" | "digitize" | "georef";
+
+export interface BackgroundRemovalConfig {
+  tolerance: number;
+  softness: number;
+}
 
 export interface CropMargins {
   top: number;
@@ -14,6 +19,8 @@ export interface RawImageItem {
   width: number;
   height: number;
   crop: CropMargins;
+  backgroundSrc?: string;
+  backgroundRemovedPct?: number;
   croppedSrc?: string;
   croppedWidth?: number;
   croppedHeight?: number;
@@ -102,9 +109,10 @@ export interface StageMeta {
 
 export const PIPELINE_STAGES: StageMeta[] = [
   { id: "raw", step: 1, label: "Raw Imgs", short: "Raw", description: "Ingest raw aerial or map frames" },
-  { id: "crop", step: 2, label: "Cropping", short: "Crop", description: "Trim borders & fiducial margins" },
-  { id: "mosaic", step: 3, label: "Mosaicking", short: "Mosaic", description: "Merge cropped frames with seam blend" },
-  { id: "sr", step: 4, label: "Super Resolution", short: "Super-Res", description: "Upscale & recover crisp edge detail" },
-  { id: "digitize", step: 5, label: "Digitization", short: "Digitize", description: "Extract & trace vector map features" },
-  { id: "georef", step: 6, label: "GEOref", short: "GEOref", description: "Bind GCPs, solve RMSE & export GIS" },
+  { id: "background", step: 2, label: "BG Remove", short: "BG Remove", description: "Make connected border backgrounds transparent" },
+  { id: "crop", step: 3, label: "Cropping", short: "Crop", description: "Trim borders & fiducial margins" },
+  { id: "mosaic", step: 4, label: "Mosaicking", short: "Mosaic", description: "Merge cropped frames with seam blend" },
+  { id: "sr", step: 5, label: "Super Resolution", short: "Super-Res", description: "Upscale & recover crisp edge detail" },
+  { id: "digitize", step: 6, label: "Digitization", short: "Digitize", description: "Extract & trace vector map features" },
+  { id: "georef", step: 7, label: "GEOref", short: "GEOref", description: "Bind GCPs, solve RMSE & export GIS" },
 ];

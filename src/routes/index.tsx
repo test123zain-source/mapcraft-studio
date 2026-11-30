@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { StageRail } from "@/components/pipeline/StageRail";
 import { CropStage, RawImgsStage } from "@/components/pipeline/StageRawAndCrop";
+import { BackgroundRemovalStage } from "@/components/pipeline/StageBackgroundRemoval";
 import { MosaicStage, SuperResStage } from "@/components/pipeline/StageMosaicAndSR";
 import { DigitizeStage, GeorefStage } from "@/components/pipeline/StageDigitizeAndGeoref";
 import {
@@ -11,9 +12,11 @@ import {
   generateSampleSurveyTiles,
   loadImageElement,
   mergeMosaic,
+  removeImageBackground,
   runSuperResolution,
 } from "@/lib/pipeline-engine";
 import type {
+  BackgroundRemovalConfig,
   CropMargins,
   CrsCode,
   DigitizedFeature,
@@ -32,12 +35,12 @@ export const Route = createFileRoute("/")({
       { title: "GeoPipe — Raw to GEOref Imagery Pipeline" },
       {
         name: "description",
-        content: "Interactive geospatial imagery pipeline: raw images, cropping, mosaicking, super resolution, digitization, and georeferencing.",
+        content: "Interactive geospatial imagery pipeline: raw images, background removal, cropping, mosaicking, super resolution, digitization, and georeferencing.",
       },
       { property: "og:title", content: "GeoPipe — Raw to GEOref Imagery Pipeline" },
       {
         property: "og:description",
-        content: "Run raw imagery through cropping, mosaicking, super resolution, vector digitization, and affine georeferencing.",
+        content: "Run raw imagery through background removal, cropping, mosaicking, super resolution, vector digitization, and affine georeferencing.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -59,6 +62,10 @@ function PipelineWorkbench() {
   const [activeStage, setActiveStage] = useState<StageId>("raw");
   const [images, setImages] = useState<RawImageItem[]>([]);
   const [selectedCropId, setSelectedCropId] = useState("");
+  const [backgroundConfig, setBackgroundConfig] = useState<BackgroundRemovalConfig>({
+    tolerance: 32,
+    softness: 1,
+  });
   const [mosaicConfig, setMosaicConfig] = useState<MosaicConfig>({
     layout: "horizontal",
     overlapPct: 16,
@@ -142,11 +149,46 @@ function PipelineWorkbench() {
     toast.success(`Added ${loaded.length} raw image${loaded.length > 1 ? "s" : ""}`);
   };
 
-  const handleRunCrop = async (): Promise<RawImageItem[]> => {
+  const handleRunBackgroundRemoval = async (sourceItems: RawImageItem[] = images): Promise<RawImageItem[] | null> => {
+    setBusy(true);
+    try {
+      const cleaned = await Promise.all(
+        sourceItems.map(async (item) => {
+          const res = await removeImageBackground(item, backgroundConfig);
+          const { croppedSrc: _croppedSrc, croppedWidth: _croppedWidth, croppedHeight: _croppedHeight, ...base } = item;
+          return {
+            ...base,
+            backgroundSrc: res.src,
+            backgroundRemovedPct: res.removedPct,
+          };
+        }),
+      );
+      setImages(cleaned);
+      invalidateDownstream("crop");
+      return cleaned;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Background removal failed");
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSkipBackgroundRemoval = (): RawImageItem[] => {
+    const kept = images.map((item) => {
+      const { croppedSrc: _croppedSrc, croppedWidth: _croppedWidth, croppedHeight: _croppedHeight, ...base } = item;
+      return { ...base, backgroundSrc: item.src, backgroundRemovedPct: 0 };
+    });
+    setImages(kept);
+    invalidateDownstream("crop");
+    return kept;
+  };
+
+  const handleRunCrop = async (sourceItems: RawImageItem[] = images): Promise<RawImageItem[]> => {
     setBusy(true);
     try {
       const cropped = await Promise.all(
-        images.map(async (item) => {
+        sourceItems.map(async (item) => {
           const res = await cropImageItem(item);
           return { ...item, croppedSrc: res.src, croppedWidth: res.width, croppedHeight: res.height };
         }),
@@ -203,7 +245,9 @@ function PipelineWorkbench() {
     if (images.length === 0) return;
     setRunningAll(true);
     try {
-      const cropped = await handleRunCrop();
+      const cleaned = await handleRunBackgroundRemoval();
+      if (!cleaned) return;
+      const cropped = await handleRunCrop(cleaned);
       const merged = await handleMerge(cropped);
       const sr = await handleRunSR(merged);
       if (sr) {
@@ -211,16 +255,18 @@ function PipelineWorkbench() {
         setFeatures(extracted);
         setGcps(makeDefaultGcps(sr.width, sr.height));
         setActiveStage("georef");
-        toast.success("Completed all 6 pipeline stages through GEOref");
+        toast.success("Completed all 7 pipeline stages through GEOref");
       }
     } finally {
       setRunningAll(false);
     }
   };
 
+  const hasBackgroundRemoved = images.length > 0 && images.every((i) => Boolean(i.backgroundSrc));
   const hasCropped = images.length > 0 && images.every((i) => Boolean(i.croppedSrc));
   const completed: Record<StageId, boolean> = {
     raw: images.length > 0,
+    background: hasBackgroundRemoved,
     crop: hasCropped,
     mosaic: Boolean(mosaicOut),
     sr: Boolean(srOut),
@@ -229,8 +275,9 @@ function PipelineWorkbench() {
   };
   const unlocked: Record<StageId, boolean> = {
     raw: true,
-    crop: images.length > 0,
-    mosaic: hasCropped || images.length > 0,
+    background: images.length > 0,
+    crop: hasBackgroundRemoved,
+    mosaic: hasCropped,
     sr: Boolean(mosaicOut),
     digitize: Boolean(srOut),
     georef: Boolean(srOut),
@@ -275,8 +322,31 @@ function PipelineWorkbench() {
               if (images[0] && !images.some((i) => i.id === selectedCropId)) {
                 setSelectedCropId(images[0].id);
               }
-              setActiveStage("crop");
+              setActiveStage("background");
             }}
+          />
+        )}
+
+        {activeStage === "background" && (
+          <BackgroundRemovalStage
+            images={images}
+            selectedId={selectedCropId}
+            config={backgroundConfig}
+            busy={busy}
+            onSelectId={setSelectedCropId}
+            onChangeConfig={setBackgroundConfig}
+            onRun={async () => {
+              const cleaned = await handleRunBackgroundRemoval();
+              if (cleaned) {
+                const removed = cleaned.reduce((sum, item) => sum + (item.backgroundRemovedPct ?? 0), 0) / cleaned.length;
+                toast.success(`Backgrounds removed · ${removed.toFixed(1)}% average transparency`);
+              }
+            }}
+            onSkip={() => {
+              handleSkipBackgroundRemoval();
+              toast.success("Kept original backgrounds for this batch");
+            }}
+            onProceed={() => setActiveStage("crop")}
           />
         )}
 

@@ -1,5 +1,6 @@
 import type {
   AffineSolution,
+  BackgroundRemovalConfig,
   CropMargins,
   CrsCode,
   DigitizedFeature,
@@ -326,8 +327,148 @@ export function generateSampleSurveyTiles(): RawImageItem[] {
   });
 }
 
-export async function cropImageItem(item: RawImageItem): Promise<{ src: string; width: number; height: number }> {
+export interface BackgroundPixelResult {
+  data: Uint8ClampedArray;
+  removedPct: number;
+}
+
+function colorDistance(
+  pixels: Uint8ClampedArray,
+  pixelIndex: number,
+  reference: readonly [number, number, number],
+): number {
+  const index = pixelIndex * 4;
+  const dr = (pixels[index] ?? 0) - reference[0];
+  const dg = (pixels[index + 1] ?? 0) - reference[1];
+  const db = (pixels[index + 2] ?? 0) - reference[2];
+  return Math.sqrt((dr * dr + dg * dg + db * db) / 3);
+}
+
+export function removeBackgroundFromPixels(
+  source: Uint8ClampedArray,
+  width: number,
+  height: number,
+  config: BackgroundRemovalConfig,
+): BackgroundPixelResult {
+  const data = new Uint8ClampedArray(source);
+  const count = width * height;
+  if (width <= 0 || height <= 0 || source.length < count * 4 || count === 0) {
+    return { data, removedPct: 0 };
+  }
+
+  const tolerance = Math.max(0, Math.min(100, config.tolerance));
+  const softness = Math.max(0, Math.min(4, Math.round(config.softness)));
+  const cornerIndices = [0, width - 1, (height - 1) * width, count - 1];
+  const references = cornerIndices.map((pixelIndex): readonly [number, number, number] => {
+    const index = pixelIndex * 4;
+    return [source[index] ?? 0, source[index + 1] ?? 0, source[index + 2] ?? 0];
+  });
+  const nearestReferenceDistance = (pixelIndex: number) =>
+    Math.min(...references.map((reference) => colorDistance(source, pixelIndex, reference)));
+
+  const visited = new Uint8Array(count);
+  const removed = new Uint8Array(count);
+  const queue = new Int32Array(count);
+  let queueStart = 0;
+  let queueEnd = 0;
+
+  for (const corner of cornerIndices) {
+    if (visited[corner] || (source[corner * 4 + 3] ?? 0) === 0) continue;
+    if (nearestReferenceDistance(corner) <= tolerance) {
+      visited[corner] = 1;
+      removed[corner] = 1;
+      queue[queueEnd++] = corner;
+    }
+  }
+
+  while (queueStart < queueEnd) {
+    const current = queue[queueStart++];
+    if (current === undefined) break;
+    const x = current % width;
+    const y = Math.floor(current / width);
+    const neighbors = [
+      x > 0 ? current - 1 : -1,
+      x < width - 1 ? current + 1 : -1,
+      y > 0 ? current - width : -1,
+      y < height - 1 ? current + width : -1,
+    ];
+    for (const neighbor of neighbors) {
+      if (neighbor < 0 || visited[neighbor] || (source[neighbor * 4 + 3] ?? 0) === 0) continue;
+      if (nearestReferenceDistance(neighbor) > tolerance) continue;
+      visited[neighbor] = 1;
+      removed[neighbor] = 1;
+      queue[queueEnd++] = neighbor;
+    }
+  }
+
+  const originalAlpha = new Uint8ClampedArray(count);
+  for (let index = 0; index < count; index++) originalAlpha[index] = source[index * 4 + 3] ?? 0;
+
+  for (let index = 0; index < count; index++) {
+    data[index * 4 + 3] = removed[index] ? 0 : originalAlpha[index] ?? 0;
+  }
+
+  if (softness > 0 && queueEnd > 0 && queueEnd < count) {
+    const binaryAlpha = new Uint8ClampedArray(data);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const index = y * width + x;
+        let sum = 0;
+        let samples = 0;
+        for (let oy = -softness; oy <= softness; oy++) {
+          const sy = y + oy;
+          if (sy < 0 || sy >= height) continue;
+          for (let ox = -softness; ox <= softness; ox++) {
+            const sx = x + ox;
+            if (sx < 0 || sx >= width) continue;
+            sum += binaryAlpha[(sy * width + sx) * 4 + 3] ?? 0;
+            samples++;
+          }
+        }
+        data[index * 4 + 3] = Math.round(sum / samples);
+      }
+    }
+  }
+
+  let opaqueBefore = 0;
+  let removedPixels = 0;
+  for (let index = 0; index < count; index++) {
+    if ((originalAlpha[index] ?? 0) === 0) continue;
+    opaqueBefore++;
+    if ((data[index * 4 + 3] ?? 0) < 128) removedPixels++;
+  }
+
+  return {
+    data,
+    removedPct: opaqueBefore > 0 ? Number(((removedPixels / opaqueBefore) * 100).toFixed(1)) : 0,
+  };
+}
+
+export async function removeImageBackground(
+  item: RawImageItem,
+  config: BackgroundRemovalConfig,
+): Promise<{ src: string; width: number; height: number; removedPct: number }> {
   const img = await loadImageElement(item.src);
+  const canvas = document.createElement("canvas");
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("Canvas context unavailable");
+  ctx.drawImage(img, 0, 0);
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const result = removeBackgroundFromPixels(imageData.data, canvas.width, canvas.height, config);
+  imageData.data.set(result.data);
+  ctx.putImageData(imageData, 0, 0);
+  return {
+    src: canvas.toDataURL("image/png"),
+    width: canvas.width,
+    height: canvas.height,
+    removedPct: result.removedPct,
+  };
+}
+
+export async function cropImageItem(item: RawImageItem): Promise<{ src: string; width: number; height: number }> {
+  const img = await loadImageElement(item.backgroundSrc ?? item.src);
   const m = clampCropMargins(item.crop);
   const sx = Math.round((m.left / 100) * img.width);
   const sy = Math.round((m.top / 100) * img.height);
@@ -344,7 +485,7 @@ export async function cropImageItem(item: RawImageItem): Promise<{ src: string; 
 export async function mergeMosaic(items: RawImageItem[], config: MosaicConfig): Promise<MosaicOutput> {
   const loaded = await Promise.all(
     items.map(async (it) => {
-      const src = it.croppedSrc ?? it.src;
+      const src = it.croppedSrc ?? it.backgroundSrc ?? it.src;
       const img = await loadImageElement(src);
       return { img, w: img.width, h: img.height };
     }),
@@ -374,8 +515,6 @@ export async function mergeMosaic(items: RawImageItem[], config: MosaicConfig): 
   canvas.height = outH;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas context unavailable");
-  ctx.fillStyle = "#1c2126";
-  ctx.fillRect(0, 0, outW, outH);
 
   const featherPx = config.feather && overlapFrac > 0 ? Math.max(8, Math.round(baseW * overlapFrac * 0.75)) : 0;
 

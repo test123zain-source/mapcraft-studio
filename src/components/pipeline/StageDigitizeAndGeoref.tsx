@@ -201,7 +201,7 @@ export function DigitizeStage({
       <section className="panel-section flex flex-col overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">5. Digitization</h2>
+            <h2 className="text-sm font-semibold text-foreground">6. Digitization</h2>
             <p className="font-mono text-xs text-muted-foreground">
               {features.length} vector features ·{" "}
               {drawKind === "none" ? "Auto-extract or pick a draw tool" : `Click map to add ${drawKind} vertices`}
@@ -440,7 +440,7 @@ export function GeorefStage({
       <section className="panel-section flex flex-col overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">6. GEOref (Georeferencing)</h2>
+            <h2 className="text-sm font-semibold text-foreground">7. GEOref (Georeferencing)</h2>
             <p className="font-mono text-xs text-muted-foreground">
               Click map to place Ground Control Points (min. 3 for affine transform)
             </p>

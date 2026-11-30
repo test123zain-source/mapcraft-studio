@@ -171,12 +171,12 @@ export function RawImgsStage({
             </div>
           </dl>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Order frames left-to-right or top-to-bottom before cropping. Next, trim scanner borders or fiducial margins.
+            Order frames left-to-right or top-to-bottom. Next, remove unwanted backgrounds before trimming scanner borders or fiducial margins.
           </p>
         </div>
 
         <Button onClick={onProceed} disabled={images.length === 0} className="w-full gap-1.5">
-          Continue to Cropping
+          Continue to Background Removal
           <ArrowRight className="h-4 w-4" />
         </Button>
       </aside>
@@ -219,7 +219,7 @@ export function CropStage({
       <section className="panel-section flex flex-col overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">2. Cropping — {active.name}</h2>
+            <h2 className="text-sm font-semibold text-foreground">3. Cropping — {active.name}</h2>
             <p className="font-mono text-xs text-muted-foreground">
               Source {active.width}×{active.height} → Cropped {outW}×{outH} px
             </p>
@@ -246,8 +246,8 @@ export function CropStage({
         <div className="workbench-grid flex min-h-[380px] flex-1 items-center justify-center p-6">
           <div className="relative inline-block max-w-full overflow-hidden rounded border border-border/60 shadow-lg">
             <img
-              src={active.src}
-              alt={active.name}
+              src={active.backgroundSrc ?? active.src}
+              alt={`${active.name} with background removed`}
               className="block max-h-[440px] w-auto max-w-full select-none"
             />
             {/* Darkened outer trim regions */}

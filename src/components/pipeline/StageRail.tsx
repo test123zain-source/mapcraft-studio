@@ -34,7 +34,7 @@ export function StageRail({
               GeoPipe
             </h1>
             <p className="font-mono text-[11px] text-muted-foreground">
-              RAW → CROP → MOSAIC → SR → DIGITIZE → GEOREF
+              RAW → BG REMOVE → CROP → MOSAIC → SR → DIGITIZE → GEOREF
             </p>
           </div>
         </div>
