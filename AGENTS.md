@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,7 +28,10 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Architecture
+
 - Keep all browser-side imagery processing (cropping, mosaicking, super-resolution, vector extraction, affine georeferencing, and GeoJSON/world-file export) in `src/lib/pipeline-engine.ts` so math rules remain unit-testable and decoupled from stage UI components in `src/components/pipeline/`.
+- Keep the shared workspace shell in the index route and stage navigation in StageRail; this gives every processing stage a consistent desktop and mobile frame without coupling it to image-processing logic.

@@ -26,7 +26,10 @@ import type {
 } from "@/lib/pipeline-types";
 import { cn } from "@/lib/utils";
 
-const LAYER_META: Record<VectorLayerType, { label: string; strokeClass: string; fillClass: string }> = {
+const LAYER_META: Record<
+  VectorLayerType,
+  { label: string; strokeClass: string; fillClass: string }
+> = {
   parcel: { label: "Parcels", strokeClass: "stroke-vector", fillClass: "fill-vector/20" },
   road: { label: "Roads", strokeClass: "stroke-signal", fillClass: "fill-none" },
   structure: { label: "Structures", strokeClass: "stroke-primary", fillClass: "fill-primary/25" },
@@ -65,7 +68,9 @@ function VectorOverlay({
         .filter((f) => visibleLayers[f.layer])
         .map((feat) => {
           const style = LAYER_META[feat.layer];
-          const pts = feat.points.map((p) => `${(p.x * 1000).toFixed(1)},${(p.y * 1000).toFixed(1)}`).join(" ");
+          const pts = feat.points
+            .map((p) => `${(p.x * 1000).toFixed(1)},${(p.y * 1000).toFixed(1)}`)
+            .join(" ");
           if (feat.kind === "point") {
             const p = feat.points[0];
             if (!p) return null;
@@ -107,7 +112,9 @@ function VectorOverlay({
       {draftPoints && draftPoints.length > 0 && draftLayer && (
         <g>
           <polyline
-            points={draftPoints.map((p) => `${(p.x * 1000).toFixed(1)},${(p.y * 1000).toFixed(1)}`).join(" ")}
+            points={draftPoints
+              .map((p) => `${(p.x * 1000).toFixed(1)},${(p.y * 1000).toFixed(1)}`)
+              .join(" ")}
             fill="none"
             className={LAYER_META[draftLayer].strokeClass}
             strokeWidth={6}
@@ -204,13 +211,20 @@ export function DigitizeStage({
             <h2 className="text-sm font-semibold text-foreground">6. Digitization</h2>
             <p className="font-mono text-xs text-muted-foreground">
               {features.length} vector features ·{" "}
-              {drawKind === "none" ? "Auto-extract or pick a draw tool" : `Click map to add ${drawKind} vertices`}
+              {drawKind === "none"
+                ? "Auto-extract or pick a draw tool"
+                : `Click map to add ${drawKind} vertices`}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {draftPoints.length > 0 && (
               <>
-                <Button size="sm" onClick={commitDraft} disabled={draftPoints.length < (drawKind === "polygon" ? 3 : 2)} className="gap-1">
+                <Button
+                  size="sm"
+                  onClick={commitDraft}
+                  disabled={draftPoints.length < (drawKind === "polygon" ? 3 : 2)}
+                  className="gap-1"
+                >
                   <Check className="h-3.5 w-3.5" />
                   Finish ({draftPoints.length})
                 </Button>
@@ -270,7 +284,13 @@ export function DigitizeStage({
               value={[sensitivity]}
               onValueChange={(v) => setSensitivity(v[0] ?? 65)}
             />
-            <Button variant="secondary" size="sm" className="w-full gap-1.5" disabled={busy} onClick={() => onAutoExtract(sensitivity)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="w-full gap-1.5"
+              disabled={busy}
+              onClick={() => onAutoExtract(sensitivity)}
+            >
               <Sparkles className="h-3.5 w-3.5" />
               {busy ? "Extracting Vectors…" : "Auto-Extract Features"}
             </Button>
@@ -282,7 +302,8 @@ export function DigitizeStage({
             </span>
             <div className="grid grid-cols-4 gap-1">
               {(["none", "polygon", "polyline", "point"] as const).map((k) => (
-                <button
+                <Button
+                  variant="ghost"
                   key={k}
                   type="button"
                   onClick={() => {
@@ -297,12 +318,13 @@ export function DigitizeStage({
                   )}
                 >
                   {k === "none" ? "View" : k === "polyline" ? "Line" : k}
-                </button>
+                </Button>
               ))}
             </div>
             <div className="grid grid-cols-3 gap-1">
               {(["parcel", "road", "structure"] as const).map((layer) => (
-                <button
+                <Button
+                  variant="ghost"
                   key={layer}
                   type="button"
                   onClick={() => setActiveLayer(layer)}
@@ -315,7 +337,7 @@ export function DigitizeStage({
                 >
                   <PenTool className="h-3 w-3" />
                   {LAYER_META[layer].label}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -326,46 +348,58 @@ export function DigitizeStage({
                 Layers & Features ({features.length})
               </span>
               {features.length > 0 && (
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
                   onClick={onClearFeatures}
                   className="text-[11px] text-destructive hover:underline"
                 >
                   Clear all
-                </button>
+                </Button>
               )}
             </div>
             <div className="flex gap-1.5">
               {(["parcel", "road", "structure"] as const).map((layer) => (
-                <button
+                <Button
+                  variant="ghost"
                   key={layer}
                   type="button"
                   onClick={() => setVisibleLayers((v) => ({ ...v, [layer]: !v[layer] }))}
                   className={cn(
                     "flex flex-1 items-center justify-center gap-1 rounded border px-1.5 py-1 text-[11px]",
-                    visibleLayers[layer] ? "border-border bg-muted/60 text-foreground" : "border-border/50 text-muted-foreground line-through",
+                    visibleLayers[layer]
+                      ? "border-border bg-muted/60 text-foreground"
+                      : "border-border/50 text-muted-foreground line-through",
                   )}
                 >
-                  {visibleLayers[layer] ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                  {visibleLayers[layer] ? (
+                    <Eye className="h-3 w-3" />
+                  ) : (
+                    <EyeOff className="h-3 w-3" />
+                  )}
                   {LAYER_META[layer].label}
-                </button>
+                </Button>
               ))}
             </div>
             <div className="max-h-40 space-y-1 overflow-y-auto pr-1">
               {features.map((f) => (
-                <div key={f.id} className="flex items-center justify-between rounded border border-border px-2 py-1 text-xs">
+                <div
+                  key={f.id}
+                  className="flex items-center justify-between rounded border border-border px-2 py-1 text-xs"
+                >
                   <span className="truncate font-medium text-foreground">
                     {f.label}{" "}
                     <span className="font-mono text-[10px] text-muted-foreground">({f.kind})</span>
                   </span>
-                  <button
+                  <Button
+                    variant="ghost"
                     type="button"
                     aria-label={`Delete ${f.label}`}
                     onClick={() => onRemoveFeature(f.id)}
                     className="text-muted-foreground hover:text-destructive"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -419,10 +453,10 @@ export function GeorefStage({
     const py = Math.round(ny * sr.height);
     const geoX = solution
       ? Number((solution.a * px + solution.b * py + solution.c).toFixed(6))
-      : Number((77.200 + nx * 0.012).toFixed(6));
+      : Number((77.2 + nx * 0.012).toFixed(6));
     const geoY = solution
       ? Number((solution.d * px + solution.e * py + solution.f).toFixed(6))
-      : Number((28.620 - ny * 0.006).toFixed(6));
+      : Number((28.62 - ny * 0.006).toFixed(6));
     onAddGcp({
       id: `gcp-${Date.now()}`,
       name: `GCP-${gcps.length + 1}`,
@@ -433,7 +467,11 @@ export function GeorefStage({
     });
   };
 
-  const allVisible: Record<VectorLayerType, boolean> = { parcel: true, road: true, structure: true };
+  const allVisible: Record<VectorLayerType, boolean> = {
+    parcel: true,
+    road: true,
+    structure: true,
+  };
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
@@ -504,7 +542,12 @@ export function GeorefStage({
             </div>
             <div>
               <p className="text-[10px] text-muted-foreground uppercase">Status</p>
-              <p className={cn("text-sm font-semibold", solution ? "text-stage-done" : "text-muted-foreground")}>
+              <p
+                className={cn(
+                  "text-sm font-semibold",
+                  solution ? "text-stage-done" : "text-muted-foreground",
+                )}
+              >
                 {solution ? "Georeferenced" : `${gcps.length}/3 placed`}
               </p>
             </div>
@@ -519,7 +562,8 @@ export function GeorefStage({
           <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
             {gcps.length === 0 && (
               <p className="rounded border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-                Click landmarks on the mosaic or click &ldquo;Auto-Place 4 GCPs&rdquo; to bind map coordinates.
+                Click landmarks on the mosaic or click &ldquo;Auto-Place 4 GCPs&rdquo; to bind map
+                coordinates.
               </p>
             )}
             {gcps.map((g, idx) => {
@@ -536,14 +580,15 @@ export function GeorefStage({
                           err {res.distPx.toFixed(2)}px
                         </span>
                       )}
-                      <button
+                      <Button
+                        variant="ghost"
                         type="button"
                         aria-label={`Remove ${g.name}`}
                         onClick={() => onRemoveGcp(g.id)}
                         className="text-muted-foreground hover:text-destructive"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -595,7 +640,10 @@ export function GeorefStage({
               variant="outline"
               size="sm"
               disabled={!solution}
-              onClick={() => solution && downloadTextFile("geopipe-mosaic.pgw", buildWorldFile(solution), "text/plain")}
+              onClick={() =>
+                solution &&
+                downloadTextFile("geopipe-mosaic.pgw", buildWorldFile(solution), "text/plain")
+              }
             >
               World File (.pgw)
             </Button>

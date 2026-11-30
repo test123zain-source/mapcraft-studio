@@ -1,5 +1,17 @@
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Crop, Images, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Crop,
+  FileImage,
+  Images,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { clampCropMargins } from "@/lib/pipeline-engine";
@@ -27,19 +39,17 @@ export function RawImgsStage({
   const [dragActive, setDragActive] = useState(false);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+    <div className="stage-layout grid gap-6 lg:grid-cols-[1fr_280px]">
       <section className="panel-section flex flex-col overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">1. Raw Images</h2>
-            <p className="text-xs text-muted-foreground">
-              Upload overlapping frames or load sample aerial survey sheets.
-            </p>
+            <h2 className="text-sm font-semibold text-foreground">Source frames</h2>
+            <p className="text-xs text-muted-foreground">Aerial survey / Frame collection</p>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={onLoadSamples} className="gap-1.5">
               <Sparkles className="h-3.5 w-3.5" />
-              Load 3 Sample Sheets
+              Sample sheets
             </Button>
             <Button size="sm" onClick={() => inputRef.current?.click()} className="gap-1.5">
               <Upload className="h-3.5 w-3.5" />
@@ -73,16 +83,19 @@ export function RawImgsStage({
             if (e.dataTransfer.files.length > 0) onAddFiles(e.dataTransfer.files);
           }}
           className={cn(
-            "min-h-[380px] flex-1 p-4 transition-colors",
-            dragActive ? "bg-accent/50" : "bg-muted/30",
+            "raw-frame-area min-h-[380px] flex-1 py-5 transition-colors",
+            dragActive ? "bg-accent/50" : "bg-transparent",
           )}
         >
           {images.length === 0 ? (
             <div className="flex h-full min-h-[340px] flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-card/70 p-8 text-center">
               <Images className="h-10 w-10 text-primary" />
-              <h3 className="mt-3 text-sm font-semibold text-foreground">Drop raw imagery frames here</h3>
+              <h3 className="mt-3 text-sm font-semibold text-foreground">
+                Drop raw imagery frames here
+              </h3>
               <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-                Supports PNG, JPEG, and WebP. Multiple overlapping frames will be cropped and stitched in sequence.
+                Supports PNG, JPEG, and WebP. Multiple overlapping frames will be cropped and
+                stitched in sequence.
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <Button size="sm" onClick={() => inputRef.current?.click()}>
@@ -94,91 +107,153 @@ export function RawImgsStage({
               </div>
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {images.map((item, idx) => (
-                <div key={item.id} className="overflow-hidden rounded-lg border border-border bg-card">
-                  <div className="workbench-grid relative aspect-[4/3] overflow-hidden">
-                    <img
-                      src={item.src}
-                      alt={item.name}
-                      className="h-full w-full object-contain p-1.5"
-                    />
-                    <span className="absolute top-2 left-2 rounded bg-canvas-scrim px-1.5 py-0.5 font-mono text-[11px] text-canvas-ink">
-                      #{idx + 1}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 p-2.5">
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-medium text-foreground">{item.name}</p>
-                      <p className="font-mono text-[11px] text-muted-foreground">
-                        {item.width} × {item.height} px
-                      </p>
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {images.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className="overflow-hidden rounded-lg border border-border bg-card"
+                  >
+                    <div className="workbench-grid relative aspect-[4/5] overflow-hidden">
+                      <img
+                        src={item.src}
+                        alt={item.name}
+                        className="h-full w-full object-contain p-3 transition-transform duration-300 hover:scale-[1.03]"
+                      />
+                      <span className="absolute top-2 left-2 rounded bg-canvas-scrim px-1.5 py-0.5 font-mono text-[11px] text-canvas-ink">
+                        #{idx + 1}
+                      </span>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        disabled={idx === 0}
-                        aria-label={`Move ${item.name} left`}
-                        onClick={() => onReorder(idx, -1)}
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        disabled={idx === images.length - 1}
-                        aria-label={`Move ${item.name} right`}
-                        onClick={() => onReorder(idx, 1)}
-                      >
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive hover:text-destructive"
-                        aria-label={`Remove ${item.name}`}
-                        onClick={() => onRemove(item.id)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                    <div className="flex flex-wrap items-center justify-between gap-2 p-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-medium text-foreground">{item.name}</p>
+                        <p className="font-mono text-[11px] text-muted-foreground">
+                          {item.width} × {item.height} px
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          disabled={idx === 0}
+                          aria-label={`Move ${item.name} left`}
+                          onClick={() => onReorder(idx, -1)}
+                        >
+                          <ArrowLeft className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          disabled={idx === images.length - 1}
+                          aria-label={`Move ${item.name} right`}
+                          onClick={() => onReorder(idx, 1)}
+                        >
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-destructive hover:text-destructive"
+                          aria-label={`Remove ${item.name}`}
+                          onClick={() => onRemove(item.id)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
+              <Button
+                variant="outline"
+                onClick={() => inputRef.current?.click()}
+                className="h-24 w-full flex-col gap-2 border-dashed bg-card/50 text-muted-foreground hover:border-primary hover:text-primary"
+              >
+                <Upload className="size-5" />
+                <span className="text-xs">
+                  Add more frames <span className="font-normal opacity-60">· PNG, JPEG, WebP</span>
+                </span>
+              </Button>
+              <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                <span className="flex items-center gap-1.5">
+                  <Check className="size-3.5 text-stage-done" />
+                  {images.length} frames loaded
+                </span>
+                <span>Original resolution preserved</span>
+              </div>
             </div>
           )}
         </div>
       </section>
 
-      <aside className="panel-section flex flex-col justify-between gap-4 p-4">
-        <div className="space-y-3">
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            Batch Summary
-          </h3>
-          <dl className="grid grid-cols-2 gap-2 rounded-md bg-muted/60 p-3 font-mono text-xs">
+      <aside className="panel-section flex flex-col gap-6 p-5">
+        <div>
+          <div className="mb-5 flex items-center justify-between">
+            <h3 className="text-xs font-semibold">Batch overview</h3>
+            <span className="rounded bg-accent px-2 py-1 text-[10px] font-medium text-accent-foreground">
+              {images.length > 0 ? "Ready" : "Empty"}
+            </span>
+          </div>
+          <dl className="grid grid-cols-2 gap-4 border-b border-border pb-5">
             <div>
-              <dt className="text-[11px] text-muted-foreground">Frames</dt>
-              <dd className="text-base font-semibold text-foreground">{images.length}</dd>
+              <dt className="text-[11px] text-muted-foreground">Source frames</dt>
+              <dd className="mt-1 text-3xl font-semibold">
+                {String(images.length).padStart(2, "0")}
+              </dd>
             </div>
             <div>
-              <dt className="text-[11px] text-muted-foreground">Total MP</dt>
-              <dd className="text-base font-semibold text-foreground">
+              <dt className="text-[11px] text-muted-foreground">Total megapixels</dt>
+              <dd className="mt-1 text-3xl font-semibold">
                 {(images.reduce((s, i) => s + i.width * i.height, 0) / 1_000_000).toFixed(2)}
               </dd>
             </div>
           </dl>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Order frames left-to-right or top-to-bottom. Next, remove unwanted backgrounds before trimming scanner borders or fiducial margins.
+          <div className="space-y-4 py-5 text-xs">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Collection</span>
+              <span>Aerial survey</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Processing</span>
+              <span>On-device</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Output</span>
+              <span className="font-mono text-[11px]">GeoJSON / PGW</span>
+            </div>
+          </div>
+          <div className="border-t border-border pt-5">
+            <h4 className="mb-3 text-[10px] font-medium uppercase text-muted-foreground">
+              Frame manifest
+            </h4>
+            <div className="max-h-44 space-y-3 overflow-auto">
+              {images.map((item, idx) => (
+                <div key={item.id} className="flex min-w-0 items-center gap-2 text-[11px]">
+                  <FileImage className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                  <span className="font-mono text-muted-foreground">0{idx + 1}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="mt-auto border-t border-border pt-5">
+          <p className="mb-2 text-[10px] font-medium uppercase text-muted-foreground">Up next</p>
+          <p className="mb-4 text-sm font-medium">Background removal</p>
+          <Button
+            onClick={onProceed}
+            disabled={images.length === 0}
+            className="h-auto min-h-10 w-full gap-2 whitespace-normal py-2"
+          >
+            Continue to Background Removal
+            <ArrowRight className="size-4 shrink-0" />
+          </Button>
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-muted-foreground">
+            <ShieldCheck className="size-3" /> Your images stay on this device
           </p>
         </div>
-
-        <Button onClick={onProceed} disabled={images.length === 0} className="w-full gap-1.5">
-          Continue to Background Removal
-          <ArrowRight className="h-4 w-4" />
-        </Button>
       </aside>
     </div>
   );
@@ -226,7 +301,8 @@ export function CropStage({
           </div>
           <div className="flex items-center gap-1.5 overflow-x-auto">
             {images.map((img, i) => (
-              <button
+              <Button
+                variant="outline"
                 key={img.id}
                 type="button"
                 onClick={() => onSelectId(img.id)}
@@ -238,7 +314,7 @@ export function CropStage({
                 )}
               >
                 #{i + 1}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -251,8 +327,14 @@ export function CropStage({
               className="block max-h-[440px] w-auto max-w-full select-none"
             />
             {/* Darkened outer trim regions */}
-            <div className="pointer-events-none absolute inset-x-0 top-0 bg-canvas-scrim" style={{ height: `${m.top}%` }} />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-canvas-scrim" style={{ height: `${m.bottom}%` }} />
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 bg-canvas-scrim"
+              style={{ height: `${m.top}%` }}
+            />
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 bg-canvas-scrim"
+              style={{ height: `${m.bottom}%` }}
+            />
             <div
               className="pointer-events-none absolute left-0 bg-canvas-scrim"
               style={{ top: `${m.top}%`, bottom: `${m.bottom}%`, width: `${m.left}%` }}
@@ -264,7 +346,12 @@ export function CropStage({
             {/* Active crop frame */}
             <div
               className="pointer-events-none absolute border-2 border-signal"
-              style={{ top: `${m.top}%`, right: `${m.right}%`, bottom: `${m.bottom}%`, left: `${m.left}%` }}
+              style={{
+                top: `${m.top}%`,
+                right: `${m.right}%`,
+                bottom: `${m.bottom}%`,
+                left: `${m.left}%`,
+              }}
             >
               <span className="absolute top-1 left-1 rounded bg-signal px-1.5 py-0.5 font-mono text-[10px] font-semibold text-signal-foreground">
                 {outW} × {outH}

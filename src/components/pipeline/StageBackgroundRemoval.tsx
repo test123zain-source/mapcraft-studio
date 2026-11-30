@@ -38,14 +38,15 @@ export function BackgroundRemovalStage({
       <section className="panel-section flex flex-col overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">2. Background Removal — {active.name}</h2>
-            <p className="text-xs text-muted-foreground">
-              Detect connected border colors and make the surrounding background transparent.
-            </p>
+            <h2 className="text-sm font-semibold text-foreground">
+              2. Background Removal — {active.name}
+            </h2>
+            <p className="text-xs text-muted-foreground">Original frame / Transparent output</p>
           </div>
           <div className="flex items-center gap-1.5 overflow-x-auto">
             {images.map((image, index) => (
-              <button
+              <Button
+                variant="ghost"
                 key={image.id}
                 type="button"
                 onClick={() => onSelectId(image.id)}
@@ -58,7 +59,7 @@ export function BackgroundRemovalStage({
                 )}
               >
                 #{index + 1}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -90,7 +91,11 @@ export function BackgroundRemovalStage({
             <div className="alpha-grid relative flex min-h-[300px] flex-1 items-center justify-center overflow-hidden rounded-md border border-border/60 p-3 shadow-lg">
               <img
                 src={active.backgroundSrc ?? active.src}
-                alt={active.backgroundSrc ? `${active.name} with transparent background` : `${active.name} awaiting background removal`}
+                alt={
+                  active.backgroundSrc
+                    ? `${active.name} with transparent background`
+                    : `${active.name} awaiting background removal`
+                }
                 className={cn(
                   "max-h-[390px] max-w-full object-contain select-none",
                   !active.backgroundSrc && "opacity-45",
@@ -100,7 +105,7 @@ export function BackgroundRemovalStage({
                 <div className="absolute inset-0 flex items-center justify-center bg-canvas-scrim p-6 text-center">
                   <div>
                     <ScanLine className="mx-auto h-7 w-7 text-canvas-ink" />
-                    <p className="mt-2 text-xs font-medium text-canvas-ink">Run removal to preview the transparent result</p>
+                    <p className="mt-2 text-xs font-medium text-canvas-ink">Awaiting processing</p>
                   </div>
                 </div>
               )}
@@ -116,7 +121,7 @@ export function BackgroundRemovalStage({
               Removal Settings
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Start at the image corners, then remove matching connected pixels. Enclosed areas stay intact.
+              Connected border pixels · Enclosed areas preserved
             </p>
           </div>
 
@@ -133,7 +138,7 @@ export function BackgroundRemovalStage({
               value={[config.tolerance]}
               onValueChange={(values) => onChangeConfig({ ...config, tolerance: values[0] ?? 32 })}
             />
-            <p className="text-[11px] text-muted-foreground">Higher values remove more color variation.</p>
+            <p className="text-[11px] text-muted-foreground"></p>
           </div>
 
           <div className="space-y-1.5">
@@ -149,34 +154,43 @@ export function BackgroundRemovalStage({
               value={[config.softness]}
               onValueChange={(values) => onChangeConfig({ ...config, softness: values[0] ?? 1 })}
             />
-            <p className="text-[11px] text-muted-foreground">Feather the cutout boundary for smoother seams.</p>
+            <p className="text-[11px] text-muted-foreground"></p>
           </div>
 
           <dl className="grid grid-cols-2 gap-2 rounded-md bg-muted/60 p-3 font-mono text-xs">
             <div>
               <dt className="text-[10px] text-muted-foreground uppercase">Frames Ready</dt>
-              <dd className="mt-1 text-base font-semibold text-foreground">{processedCount}/{images.length}</dd>
+              <dd className="mt-1 text-base font-semibold text-foreground">
+                {processedCount}/{images.length}
+              </dd>
             </div>
             <div>
               <dt className="text-[10px] text-muted-foreground uppercase">Frame Removed</dt>
               <dd className="mt-1 text-base font-semibold text-foreground">
-                {active.backgroundRemovedPct === undefined ? "—" : `${active.backgroundRemovedPct.toFixed(1)}%`}
+                {active.backgroundRemovedPct === undefined
+                  ? "—"
+                  : `${active.backgroundRemovedPct.toFixed(1)}%`}
               </dd>
             </div>
           </dl>
 
           <Button variant="secondary" onClick={onRun} disabled={busy} className="w-full gap-1.5">
             <Eraser className="h-4 w-4" />
-            {busy ? "Removing Backgrounds…" : allProcessed ? "Re-Run Background Removal" : "Remove Backgrounds"}
+            {busy
+              ? "Removing Backgrounds…"
+              : allProcessed
+                ? "Re-Run Background Removal"
+                : "Remove Backgrounds"}
           </Button>
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={onSkip}
             disabled={busy}
             className="w-full text-center text-[11px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-50"
           >
             Keep originals for this batch
-          </button>
+          </Button>
         </div>
 
         <Button onClick={onProceed} disabled={!allProcessed || busy} className="w-full gap-1.5">

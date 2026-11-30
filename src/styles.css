@@ -84,31 +84,31 @@
 
 :root {
   --radius: 0.5rem;
-  --background: oklch(0.976 0.004 95);
-  --foreground: oklch(0.19 0.018 240);
+  --background: oklch(0.982 0.003 170);
+  --foreground: oklch(0.24 0.015 170);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.19 0.018 240);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.19 0.018 240);
-  --primary: oklch(0.44 0.11 205);
+  --primary: oklch(0.48 0.11 170);
   --primary-foreground: oklch(0.985 0.004 200);
   --secondary: oklch(0.945 0.008 220);
   --secondary-foreground: oklch(0.24 0.024 235);
-  --muted: oklch(0.948 0.006 95);
+  --muted: oklch(0.95 0.004 170);
   --muted-foreground: oklch(0.48 0.02 235);
-  --accent: oklch(0.93 0.028 200);
-  --accent-foreground: oklch(0.26 0.065 205);
+  --accent: oklch(0.94 0.027 165);
+  --accent-foreground: oklch(0.37 0.08 165);
   --destructive: oklch(0.55 0.21 26);
   --destructive-foreground: oklch(0.985 0.004 20);
-  --border: oklch(0.885 0.01 230);
+  --border: oklch(0.91 0.005 170);
   --input: oklch(0.885 0.01 230);
-  --ring: oklch(0.44 0.11 205);
+  --ring: oklch(0.48 0.11 170);
   --signal: oklch(0.65 0.165 65);
   --signal-foreground: oklch(0.16 0.025 60);
   --vector: oklch(0.54 0.15 158);
   --vector-foreground: oklch(0.985 0.004 158);
   --stage-done: oklch(0.52 0.135 162);
-  --canvas-bg: oklch(0.21 0.018 235);
+  --canvas-bg: oklch(0.27 0.014 170);
   --canvas-scrim: oklch(0.14 0.015 235 / 68%);
   --canvas-ink: oklch(0.96 0.006 210);
   --chart-1: oklch(0.44 0.11 205);
@@ -116,13 +116,13 @@
   --chart-3: oklch(0.65 0.165 65);
   --chart-4: oklch(0.52 0.11 255);
   --chart-5: oklch(0.58 0.17 28);
-  --sidebar: oklch(0.965 0.005 95);
-  --sidebar-foreground: oklch(0.19 0.018 240);
-  --sidebar-primary: oklch(0.44 0.11 205);
-  --sidebar-primary-foreground: oklch(0.985 0.004 200);
-  --sidebar-accent: oklch(0.93 0.028 200);
+  --sidebar: oklch(0.22 0.012 170);
+  --sidebar-foreground: oklch(0.95 0.005 170);
+  --sidebar-primary: oklch(0.8 0.13 165);
+  --sidebar-primary-foreground: oklch(0.23 0.025 165);
+  --sidebar-accent: oklch(0.3 0.025 165);
   --sidebar-accent-foreground: oklch(0.26 0.065 205);
-  --sidebar-border: oklch(0.885 0.01 230);
+  --sidebar-border: oklch(0.34 0.012 170);
   --sidebar-ring: oklch(0.44 0.11 205);
 }
 
@@ -206,4 +206,168 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background-color: var(--color-card);
+}
+
+/* The workspace uses unframed content bands; only individual frames are cards. */
+.pipeline-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 240px;
+  z-index: 20;
+  overflow-y: auto;
+}
+.pipeline-main {
+  margin-left: 240px;
+}
+.workspace-content > .grid {
+  gap: 24px;
+  min-width: 0;
+}
+.workspace-content > .grid > section.panel-section {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  min-width: 0;
+}
+.workspace-content > .grid > section.panel-section > div:first-child {
+  padding: 0 0 18px;
+  min-height: 56px;
+}
+.workspace-content > .grid > aside.panel-section {
+  border: 0;
+  border-left: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  min-width: 0;
+  padding: 0 0 0 24px;
+}
+.workspace-content aside button {
+  white-space: normal;
+  height: auto;
+  min-height: 36px;
+}
+.workspace-content section h2 {
+  font-size: 14px;
+}
+.workspace-content aside h3 {
+  letter-spacing: 0;
+}
+.workspace-content .workbench-grid:not(.aspect-\[4\/5\]) {
+  border-radius: 6px;
+}
+.workspace-content > .grid > section > .workbench-grid {
+  margin-top: 20px;
+  min-height: 430px;
+}
+.workspace-content > .grid > section > .alpha-grid {
+  margin-top: 20px;
+}
+.stage-nav-button {
+  position: relative;
+}
+.stage-nav-button[aria-current="step"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--sidebar-primary);
+}
+button,
+input,
+select {
+  letter-spacing: 0;
+}
+button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .pipeline-sidebar {
+    width: 218px;
+  }
+  .pipeline-main {
+    margin-left: 218px;
+  }
+  .workspace-content > .grid {
+    grid-template-columns: minmax(0, 1fr) 250px;
+  }
+  .raw-frame-area > .space-y-5 > .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1023px) {
+  .pipeline-sidebar {
+    position: static;
+    width: 100%;
+    overflow: visible;
+  }
+  .pipeline-sidebar > div:first-child {
+    padding: 16px 20px;
+  }
+  .pipeline-sidebar > div:nth-child(2),
+  .pipeline-sidebar > div:nth-child(3),
+  .sidebar-bottom > div,
+  .sidebar-bottom > div:last-child {
+    display: none;
+  }
+  .stage-navigation {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 0 16px 16px;
+  }
+  .stage-nav-button {
+    width: auto;
+    min-width: max-content;
+    height: 38px;
+  }
+  .stage-navigation > * + * {
+    margin-top: 0;
+  }
+  .sidebar-bottom {
+    padding: 0 20px 16px;
+  }
+  .sidebar-bottom > button {
+    width: auto;
+  }
+  .pipeline-main {
+    margin-left: 0;
+  }
+  .workspace-content > .grid > aside.panel-section {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    padding: 24px 0 0;
+  }
+}
+@media (max-width: 600px) {
+  .workspace-content {
+    padding: 24px 20px;
+  }
+  .pipeline-main > header {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .workspace-content h2.text-3xl {
+    font-size: 26px;
+  }
+  .raw-frame-area > .space-y-5 > .grid {
+    grid-template-columns: 1fr;
+  }
+  .raw-frame-area .aspect-\[4\/5\] {
+    aspect-ratio: 4 / 3;
+  }
+  .workspace-content > .grid > section.panel-section > div:first-child {
+    gap: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

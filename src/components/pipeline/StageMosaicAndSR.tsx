@@ -43,7 +43,7 @@ export function MosaicStage({
       <section className="panel-section flex flex-col overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-foreground">4. Mosaicking (Merge Cropped Imgs)</h2>
+            <h2 className="text-sm font-semibold text-foreground">Mosaic preview</h2>
             <p className="font-mono text-xs text-muted-foreground">
               {output
                 ? `Merged ${output.tileCount} frames · ${output.width} × ${output.height} px`
@@ -52,7 +52,7 @@ export function MosaicStage({
           </div>
           <Button size="sm" variant="outline" onClick={onMerge} disabled={busy} className="gap-1.5">
             <Layers className="h-3.5 w-3.5" />
-            {busy ? "Merging…" : output ? "Re-Merge Mosaic" : "Merge Cropped Imgs"}
+            {busy ? "Merging…" : output ? "Rebuild mosaic" : "Merge frames"}
           </Button>
         </div>
 
@@ -66,7 +66,10 @@ export function MosaicStage({
           ) : (
             <div className="flex flex-wrap items-center justify-center gap-2">
               {images.map((item, i) => (
-                <div key={item.id} className="relative overflow-hidden rounded border border-border/60 bg-card/10 p-1">
+                <div
+                  key={item.id}
+                  className="relative overflow-hidden rounded border border-border/60 bg-card/10 p-1"
+                >
                   <img
                     src={item.croppedSrc ?? item.backgroundSrc ?? item.src}
                     alt={item.name}
@@ -92,7 +95,8 @@ export function MosaicStage({
             <span className="text-xs font-medium text-foreground">Layout</span>
             <div className="grid grid-cols-3 gap-1.5">
               {layouts.map((l) => (
-                <button
+                <Button
+                  variant="ghost"
                   key={l.id}
                   type="button"
                   onClick={() => onChangeConfig({ ...config, layout: l.id })}
@@ -104,7 +108,7 @@ export function MosaicStage({
                   )}
                 >
                   {l.label.split(" ")[0]}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -148,7 +152,7 @@ export function MosaicStage({
 
         <div className="space-y-2">
           <Button variant="secondary" onClick={onMerge} disabled={busy} className="w-full">
-            {busy ? "Merging…" : "Merge Cropped Imgs"}
+            {busy ? "Merging…" : "Merge frames"}
           </Button>
           <Button onClick={onProceed} disabled={!output || busy} className="w-full gap-1.5">
             Continue to Super Resolution
@@ -258,7 +262,8 @@ export function SuperResStage({
 
           <div className="grid grid-cols-2 gap-2">
             {([2, 4] as const).map((s) => (
-              <button
+              <Button
+                variant="ghost"
                 key={s}
                 type="button"
                 onClick={() => onChangeConfig({ ...config, scale: s })}
@@ -270,7 +275,7 @@ export function SuperResStage({
                 )}
               >
                 {s}× Upscale
-              </button>
+              </Button>
             ))}
           </div>
 
