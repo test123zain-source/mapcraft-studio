@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+- Keep all browser-side imagery processing (cropping, mosaicking, super-resolution, vector extraction, affine georeferencing, and GeoJSON/world-file export) in `src/lib/pipeline-engine.ts` so math rules remain unit-testable and decoupled from stage UI components in `src/components/pipeline/`.
